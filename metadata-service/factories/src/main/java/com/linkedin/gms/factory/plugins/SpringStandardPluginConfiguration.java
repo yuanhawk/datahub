@@ -692,7 +692,9 @@ public class SpringStandardPluginConfiguration {
 
   @Bean
   public AspectPayloadValidator propertyDefinitionValidator(
-      @Nonnull StructuredPropertyMappingLookup structuredPropertyMappingLookup) {
+      @Nullable StructuredPropertyMappingLookup structuredPropertyMappingLookup) {
+    // Nullable: SqlSetup and other slim contexts load plugins without search factories.
+    // PropertyDefinitionValidator already skips ES mapping checks when the lookup is absent.
     return new PropertyDefinitionValidator()
         .setStructuredPropertyMappingLookup(structuredPropertyMappingLookup)
         .setConfig(
