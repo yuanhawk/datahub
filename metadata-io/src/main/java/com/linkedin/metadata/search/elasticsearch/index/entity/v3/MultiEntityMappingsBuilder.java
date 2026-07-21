@@ -21,6 +21,7 @@ import com.linkedin.metadata.models.FieldSpecUtils;
 import com.linkedin.metadata.models.LogicalValueType;
 import com.linkedin.metadata.models.SearchableFieldSpec;
 import com.linkedin.metadata.models.SearchableRefFieldSpec;
+import com.linkedin.metadata.models.StructuredPropertyUtils;
 import com.linkedin.metadata.models.annotation.SearchableAnnotation.FieldType;
 import com.linkedin.metadata.models.registry.EntityRegistry;
 import com.linkedin.metadata.search.elasticsearch.index.MappingsBuilder;
@@ -275,36 +276,40 @@ public class MultiEntityMappingsBuilder implements MappingsBuilder {
   @Override
   public Map<String, Object> getIndexMappingsForStructuredProperty(
       Collection<Pair<Urn, StructuredPropertyDefinition>> properties) {
-    return properties.stream()
-        .map(
-            urnProperty -> {
-              StructuredPropertyDefinition property = urnProperty.getSecond();
-              Map<String, Object> mappingForField = new HashMap<>();
-              LogicalValueType logicalType = getLogicalValueType(property.getValueType());
+    List<StructuredPropertyUtils.StructuredPropertyFieldMapping> entries =
+        properties.stream()
+            .map(
+                urnProperty -> {
+                  StructuredPropertyDefinition property = urnProperty.getSecond();
+                  Map<String, Object> mappingForField = new HashMap<>();
+                  LogicalValueType logicalType = getLogicalValueType(property.getValueType());
 
-              switch (logicalType) {
-                case STRING:
-                case RICH_TEXT:
-                  mappingForField = FieldTypeMapper.getMappingsForKeyword();
-                  break;
-                case DATE:
-                  mappingForField.put(TYPE, ESUtils.DATE_FIELD_TYPE);
-                  break;
-                case URN:
-                  mappingForField = FieldTypeMapper.getMappingsForUrn();
-                  break;
-                case NUMBER:
-                  mappingForField.put(TYPE, ESUtils.DOUBLE_FIELD_TYPE);
-                  break;
-                default:
-                  mappingForField = FieldTypeMapper.getMappingsForKeyword();
-                  break;
-              }
+                  switch (logicalType) {
+                    case STRING:
+                    case RICH_TEXT:
+                      mappingForField = FieldTypeMapper.getMappingsForKeyword();
+                      break;
+                    case DATE:
+                      mappingForField.put(TYPE, ESUtils.DATE_FIELD_TYPE);
+                      break;
+                    case URN:
+                      mappingForField = FieldTypeMapper.getMappingsForUrn();
+                      break;
+                    case NUMBER:
+                      mappingForField.put(TYPE, ESUtils.DOUBLE_FIELD_TYPE);
+                      break;
+                    default:
+                      mappingForField = FieldTypeMapper.getMappingsForKeyword();
+                      break;
+                  }
 
-              return Map.entry(
-                  toElasticsearchFieldName(urnProperty.getFirst(), property), mappingForField);
-            })
-        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                  return new StructuredPropertyUtils.StructuredPropertyFieldMapping(
+                      toElasticsearchFieldName(urnProperty.getFirst(), property),
+                      urnProperty.getFirst(),
+                      mappingForField);
+                })
+            .collect(Collectors.toList());
+    return StructuredPropertyUtils.resolveStructuredPropertyMappingCollisions(entries);
   }
 
   /**
