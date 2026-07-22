@@ -38,6 +38,22 @@ public class FieldTypeMapperTest {
   }
 
   @Test
+  public void testGetMappingsForKeywordWithConfiguredIgnoreAbove() {
+    Map<String, Object> mapping = FieldTypeMapper.getMappingsForKeywordWithIgnoreAbove(1024);
+    assertEquals(mapping.get("type"), "keyword");
+    assertEquals(mapping.get("ignore_above"), 1024);
+  }
+
+  @Test
+  public void testStringLogicalValueTypeHonorsConfiguredKeywordMaxLength() {
+    Map<String, Object> mapping =
+        FieldTypeMapper.getMappingsForLogicalValueType(
+            com.linkedin.metadata.models.LogicalValueType.STRING, 2048);
+    assertEquals(mapping.get("type"), "keyword");
+    assertEquals(mapping.get("ignore_above"), 2048);
+  }
+
+  @Test
   public void testGetMappingsForUrn() {
     Map<String, Object> mapping = FieldTypeMapper.getMappingsForUrn();
     assertEquals(mapping.get("type"), "keyword");

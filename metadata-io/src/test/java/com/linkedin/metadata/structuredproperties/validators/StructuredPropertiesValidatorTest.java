@@ -886,4 +886,58 @@ public class StructuredPropertiesValidatorTest {
         1,
         "Should reject rich text values larger than Lucene keyword max bytes");
   }
+
+  @Test
+  public void testValidateAspectStringUpsertHonorsConfiguredKeywordMaxLength()
+      throws URISyntaxException {
+    Urn propertyUrn =
+        Urn.createFromString("urn:li:structuredProperty:io.acryl.privacy.vendorDetails");
+    StructuredPropertyDefinition stringPropertyDef =
+        new StructuredPropertyDefinition()
+            .setValueType(Urn.createFromString("urn:li:type:datahub.string"));
+
+    int configuredMax = 100;
+    String atConfiguredLimit = "a".repeat(configuredMax);
+    String overConfiguredLimit = "a".repeat(configuredMax + 1);
+
+    StructuredProperties allowedPayload =
+        new StructuredProperties()
+            .setProperties(
+                new StructuredPropertyValueAssignmentArray(
+                    new StructuredPropertyValueAssignment()
+                        .setPropertyUrn(propertyUrn)
+                        .setValues(
+                            new PrimitivePropertyValueArray(
+                                PrimitivePropertyValue.create(atConfiguredLimit)))));
+    StructuredProperties rejectedPayload =
+        new StructuredProperties()
+            .setProperties(
+                new StructuredPropertyValueAssignmentArray(
+                    new StructuredPropertyValueAssignment()
+                        .setPropertyUrn(propertyUrn)
+                        .setValues(
+                            new PrimitivePropertyValueArray(
+                                PrimitivePropertyValue.create(overConfiguredLimit)))));
+
+    assertEquals(
+        StructuredPropertiesValidator.validateProposedUpserts(
+                OperationFingerprint.EMPTY,
+                TestMCP.ofOneUpsertItemDatasetUrn(allowedPayload, TEST_REGISTRY),
+                new MockAspectRetriever(propertyUrn, stringPropertyDef),
+                false,
+                configuredMax)
+            .count(),
+        0,
+        "Values at the configured keyword max length should be accepted");
+    assertEquals(
+        StructuredPropertiesValidator.validateProposedUpserts(
+                OperationFingerprint.EMPTY,
+                TestMCP.ofOneUpsertItemDatasetUrn(rejectedPayload, TEST_REGISTRY),
+                new MockAspectRetriever(propertyUrn, stringPropertyDef),
+                false,
+                configuredMax)
+            .count(),
+        1,
+        "Values over the configured keyword max length should be rejected");
+  }
 }
