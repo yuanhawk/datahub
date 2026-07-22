@@ -316,7 +316,9 @@ public class FieldTypeMapper {
     switch (valueType) {
       case STRING:
       case RICH_TEXT:
-        return getMappingsForKeyword();
+        // ignore_above protects reindex from pre-existing values over Lucene's keyword limit;
+        // StructuredPropertiesValidator rejects new oversized writes.
+        return getMappingsForKeywordWithIgnoreAbove();
       case DATE:
         return Map.of("type", DATE_FIELD_TYPE);
       case URN:
@@ -325,7 +327,7 @@ public class FieldTypeMapper {
         return Map.of("type", DOUBLE_FIELD_TYPE);
       default:
         log.debug("LogicalValueType {} not supported, defaulting to keyword", valueType);
-        return getMappingsForKeyword();
+        return getMappingsForKeywordWithIgnoreAbove();
     }
   }
 

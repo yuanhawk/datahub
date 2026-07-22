@@ -26,6 +26,7 @@ import com.linkedin.metadata.aspect.plugins.validation.AspectValidationException
 import com.linkedin.metadata.aspect.plugins.validation.ValidationExceptionCollection;
 import com.linkedin.metadata.models.LogicalValueType;
 import com.linkedin.metadata.models.StructuredPropertyUtils;
+import com.linkedin.metadata.search.utils.ESUtils;
 import com.linkedin.metadata.utils.DataPlatformInstanceUtils;
 import com.linkedin.structured.PrimitivePropertyValue;
 import com.linkedin.structured.PrimitivePropertyValueArray;
@@ -36,6 +37,7 @@ import com.linkedin.structured.StructuredPropertyDefinition;
 import com.linkedin.structured.StructuredPropertyValueAssignment;
 import com.linkedin.util.Pair;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -226,6 +228,8 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
               .ifPresent(exceptions::addException);
           validateAllowedValues(i, propertyUrn, structuredPropertyDefinition, value)
               .ifPresent(exceptions::addException);
+          validateKeywordByteLength(i, propertyUrn, structuredPropertyDefinition, value)
+              .ifPresent(exceptions::addException);
         }
 
         // Check allowed platforms
@@ -377,6 +381,33 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
                     "Property: %s, value: %s should be one of %s",
                     propertyUrn, value, definedValues)));
       }
+    }
+    return Optional.empty();
+  }
+
+  /**
+   * Rejects string-backed structured property values whose UTF-8 encoding exceeds Lucene's keyword
+   * term limit ({@link ESUtils#KEYWORD_MAXLENGTH}). Oversized values otherwise fail Elasticsearch /
+   * OpenSearch indexing with {@code max_bytes_length_exceeded_exception}.
+   */
+  private static Optional<AspectValidationException> validateKeywordByteLength(
+      BatchItem item,
+      Urn propertyUrn,
+      StructuredPropertyDefinition definition,
+      PrimitivePropertyValue value) {
+    LogicalValueType typeDefinition = getLogicalValueType(definition.getValueType());
+    if (!VALID_VALUE_STORED_AS_STRING.contains(typeDefinition) || value.getString() == null) {
+      return Optional.empty();
+    }
+    int byteLength = value.getString().getBytes(StandardCharsets.UTF_8).length;
+    if (byteLength > ESUtils.KEYWORD_MAXLENGTH) {
+      return Optional.of(
+          AspectValidationException.forItem(
+              item,
+              String.format(
+                  "Property: %s, value is %d bytes which exceeds the maximum of %d UTF-8 bytes"
+                      + " for structured property values indexed as Elasticsearch keywords",
+                  propertyUrn, byteLength, ESUtils.KEYWORD_MAXLENGTH)));
     }
     return Optional.empty();
   }

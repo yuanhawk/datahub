@@ -45,6 +45,24 @@ public class FieldTypeMapperTest {
   }
 
   @Test
+  public void testStringLogicalValueTypeUsesIgnoreAbove() {
+    Map<String, Object> mapping =
+        FieldTypeMapper.getMappingsForLogicalValueType(
+            com.linkedin.metadata.models.LogicalValueType.STRING);
+    assertEquals(mapping.get("type"), "keyword");
+    assertEquals(mapping.get("ignore_above"), KEYWORD_MAXLENGTH);
+  }
+
+  @Test
+  public void testRichTextLogicalValueTypeUsesIgnoreAbove() {
+    Map<String, Object> mapping =
+        FieldTypeMapper.getMappingsForLogicalValueType(
+            com.linkedin.metadata.models.LogicalValueType.RICH_TEXT);
+    assertEquals(mapping.get("type"), "keyword");
+    assertEquals(mapping.get("ignore_above"), KEYWORD_MAXLENGTH);
+  }
+
+  @Test
   public void testBooleanFieldType() {
     Map<String, Object> mapping = FieldTypeMapper.getMappingsForFieldType(FieldType.BOOLEAN);
     assertEquals(mapping.get("type"), "boolean");

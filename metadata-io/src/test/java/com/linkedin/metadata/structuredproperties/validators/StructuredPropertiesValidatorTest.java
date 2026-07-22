@@ -11,6 +11,7 @@ import com.linkedin.common.urn.UrnUtils;
 import com.linkedin.events.metadata.ChangeType;
 import com.linkedin.metadata.aspect.plugins.validation.AspectValidationException;
 import com.linkedin.metadata.models.registry.EntityRegistry;
+import com.linkedin.metadata.search.utils.ESUtils;
 import com.linkedin.metadata.structuredproperties.validation.StructuredPropertiesValidator;
 import com.linkedin.structured.PrimitivePropertyValue;
 import com.linkedin.structured.PrimitivePropertyValueArray;
@@ -759,5 +760,130 @@ public class StructuredPropertiesValidatorTest {
                 new MockAspectRetriever(propertyUrn, def))
             .count();
     Assert.assertEquals(errors, 1, "SchemaField on disallowed platform should fail");
+  }
+
+  @Test
+  public void testValidateAspectStringUpsertRejectsOversizedValue() throws URISyntaxException {
+    Urn propertyUrn =
+        Urn.createFromString("urn:li:structuredProperty:io.acryl.privacy.vendorDetails");
+    StructuredPropertyDefinition stringPropertyDef =
+        new StructuredPropertyDefinition()
+            .setValueType(Urn.createFromString("urn:li:type:datahub.string"));
+
+    String oversized = "a".repeat(ESUtils.KEYWORD_MAXLENGTH + 1);
+    StructuredProperties payload =
+        new StructuredProperties()
+            .setProperties(
+                new StructuredPropertyValueAssignmentArray(
+                    new StructuredPropertyValueAssignment()
+                        .setPropertyUrn(propertyUrn)
+                        .setValues(
+                            new PrimitivePropertyValueArray(
+                                PrimitivePropertyValue.create(oversized)))));
+
+    assertEquals(
+        StructuredPropertiesValidator.validateProposedUpserts(
+                OperationFingerprint.EMPTY,
+                TestMCP.ofOneUpsertItemDatasetUrn(payload, TEST_REGISTRY),
+                new MockAspectRetriever(propertyUrn, stringPropertyDef))
+            .count(),
+        1,
+        "Should reject string values larger than Lucene keyword max bytes");
+  }
+
+  @Test
+  public void testValidateAspectStringUpsertAllowsMaxKeywordBytes() throws URISyntaxException {
+    Urn propertyUrn =
+        Urn.createFromString("urn:li:structuredProperty:io.acryl.privacy.vendorDetails");
+    StructuredPropertyDefinition stringPropertyDef =
+        new StructuredPropertyDefinition()
+            .setValueType(Urn.createFromString("urn:li:type:datahub.string"));
+
+    String atLimit = "a".repeat(ESUtils.KEYWORD_MAXLENGTH);
+    StructuredProperties payload =
+        new StructuredProperties()
+            .setProperties(
+                new StructuredPropertyValueAssignmentArray(
+                    new StructuredPropertyValueAssignment()
+                        .setPropertyUrn(propertyUrn)
+                        .setValues(
+                            new PrimitivePropertyValueArray(
+                                PrimitivePropertyValue.create(atLimit)))));
+
+    assertEquals(
+        StructuredPropertiesValidator.validateProposedUpserts(
+                OperationFingerprint.EMPTY,
+                TestMCP.ofOneUpsertItemDatasetUrn(payload, TEST_REGISTRY),
+                new MockAspectRetriever(propertyUrn, stringPropertyDef))
+            .count(),
+        0,
+        "Values exactly at Lucene keyword max bytes should be accepted");
+  }
+
+  @Test
+  public void testValidateAspectStringUpsertRejectsOversizedMultibyteValue()
+      throws URISyntaxException {
+    Urn propertyUrn =
+        Urn.createFromString("urn:li:structuredProperty:io.acryl.privacy.vendorDetails");
+    StructuredPropertyDefinition stringPropertyDef =
+        new StructuredPropertyDefinition()
+            .setValueType(Urn.createFromString("urn:li:type:datahub.string"));
+
+    // 'é' is 2 UTF-8 bytes; enough repeats exceed KEYWORD_MAXLENGTH by byte length while char
+    // length remains under the limit.
+    int charsNeeded = (ESUtils.KEYWORD_MAXLENGTH / 2) + 1;
+    String oversized = "é".repeat(charsNeeded);
+    Assert.assertTrue(oversized.length() <= ESUtils.KEYWORD_MAXLENGTH);
+    Assert.assertTrue(
+        oversized.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
+            > ESUtils.KEYWORD_MAXLENGTH);
+
+    StructuredProperties payload =
+        new StructuredProperties()
+            .setProperties(
+                new StructuredPropertyValueAssignmentArray(
+                    new StructuredPropertyValueAssignment()
+                        .setPropertyUrn(propertyUrn)
+                        .setValues(
+                            new PrimitivePropertyValueArray(
+                                PrimitivePropertyValue.create(oversized)))));
+
+    assertEquals(
+        StructuredPropertiesValidator.validateProposedUpserts(
+                OperationFingerprint.EMPTY,
+                TestMCP.ofOneUpsertItemDatasetUrn(payload, TEST_REGISTRY),
+                new MockAspectRetriever(propertyUrn, stringPropertyDef))
+            .count(),
+        1,
+        "Should reject values whose UTF-8 byte length exceeds the keyword limit");
+  }
+
+  @Test
+  public void testValidateAspectRichTextUpsertRejectsOversizedValue() throws URISyntaxException {
+    Urn propertyUrn =
+        Urn.createFromString("urn:li:structuredProperty:io.acryl.privacy.vendorDetails");
+    StructuredPropertyDefinition richTextPropertyDef =
+        new StructuredPropertyDefinition()
+            .setValueType(Urn.createFromString("urn:li:type:datahub.rich_text"));
+
+    String oversized = "a".repeat(ESUtils.KEYWORD_MAXLENGTH + 1);
+    StructuredProperties payload =
+        new StructuredProperties()
+            .setProperties(
+                new StructuredPropertyValueAssignmentArray(
+                    new StructuredPropertyValueAssignment()
+                        .setPropertyUrn(propertyUrn)
+                        .setValues(
+                            new PrimitivePropertyValueArray(
+                                PrimitivePropertyValue.create(oversized)))));
+
+    assertEquals(
+        StructuredPropertiesValidator.validateProposedUpserts(
+                OperationFingerprint.EMPTY,
+                TestMCP.ofOneUpsertItemDatasetUrn(payload, TEST_REGISTRY),
+                new MockAspectRetriever(propertyUrn, richTextPropertyDef))
+            .count(),
+        1,
+        "Should reject rich text values larger than Lucene keyword max bytes");
   }
 }

@@ -287,7 +287,7 @@ public class MultiEntityMappingsBuilder implements MappingsBuilder {
                   switch (logicalType) {
                     case STRING:
                     case RICH_TEXT:
-                      mappingForField = FieldTypeMapper.getMappingsForKeyword();
+                      mappingForField = FieldTypeMapper.getMappingsForKeywordWithIgnoreAbove();
                       break;
                     case DATE:
                       mappingForField.put(TYPE, ESUtils.DATE_FIELD_TYPE);
@@ -299,7 +299,7 @@ public class MultiEntityMappingsBuilder implements MappingsBuilder {
                       mappingForField.put(TYPE, ESUtils.DOUBLE_FIELD_TYPE);
                       break;
                     default:
-                      mappingForField = FieldTypeMapper.getMappingsForKeyword();
+                      mappingForField = FieldTypeMapper.getMappingsForKeywordWithIgnoreAbove();
                       break;
                   }
 

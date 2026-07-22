@@ -263,7 +263,7 @@ public class V2MappingsBuilder implements MappingsBuilder {
                   LogicalValueType logicalType = getLogicalValueType(property.getValueType());
                   switch (logicalType) {
                     case STRING:
-                      mappingForField = getMappingsForKeyword();
+                      mappingForField = getMappingsForKeywordWithIgnoreAbove();
                       break;
                     case RICH_TEXT:
                       mappingForField = getMappingsForSearchText(FieldType.TEXT_PARTIAL);
@@ -278,7 +278,7 @@ public class V2MappingsBuilder implements MappingsBuilder {
                       mappingForField.put(TYPE, ESUtils.DOUBLE_FIELD_TYPE);
                       break;
                     default:
-                      mappingForField = getMappingsForKeyword();
+                      mappingForField = getMappingsForKeywordWithIgnoreAbove();
                       break;
                   }
                   return new StructuredPropertyUtils.StructuredPropertyFieldMapping(
@@ -381,6 +381,18 @@ public class V2MappingsBuilder implements MappingsBuilder {
     mappingForField.put(NORMALIZER, KEYWORD_NORMALIZER);
     // Add keyword subfield without lowercase filter
     mappingForField.put(FIELDS, ImmutableMap.of(KEYWORD, KEYWORD_TYPE_MAP));
+    return mappingForField;
+  }
+
+  /**
+   * Keyword mapping for structured property STRING values. {@code ignore_above} matches Lucene's
+   * term limit so pre-existing oversized values skip inverted-index terms instead of failing
+   * document indexing; write-time validation in {@code StructuredPropertiesValidator} rejects new
+   * oversized values.
+   */
+  private static Map<String, Object> getMappingsForKeywordWithIgnoreAbove() {
+    Map<String, Object> mappingForField = getMappingsForKeyword();
+    mappingForField.put("ignore_above", ESUtils.KEYWORD_MAXLENGTH);
     return mappingForField;
   }
 
