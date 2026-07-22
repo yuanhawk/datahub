@@ -39,7 +39,6 @@ import com.linkedin.metadata.aspect.validation.UserDeleteValidator;
 import com.linkedin.metadata.config.AspectSizeValidationConfiguration;
 import com.linkedin.metadata.config.PoliciesConfiguration;
 import com.linkedin.metadata.config.StructuredPropertiesConfiguration;
-import com.linkedin.metadata.config.search.IndexConfiguration;
 import com.linkedin.metadata.dataproducts.sideeffects.DataProductUnsetSideEffect;
 import com.linkedin.metadata.entity.AspectSizePayloadValidator;
 import com.linkedin.metadata.entity.versioning.sideeffects.VersionPropertiesSideEffect;
@@ -721,11 +720,10 @@ public class SpringStandardPluginConfiguration {
       @Nonnull ConfigurationProvider configurationProvider) {
     StructuredPropertiesConfiguration structuredPropertiesConfiguration =
         configurationProvider.getStructuredProperties();
-    int keywordMaxLength = IndexConfiguration.DEFAULT_KEYWORD_MAX_LENGTH;
-    if (configurationProvider.getElasticSearch() != null
-        && configurationProvider.getElasticSearch().getIndex() != null
-        && configurationProvider.getElasticSearch().getIndex().getKeywordMaxLength() > 0) {
-      keywordMaxLength = configurationProvider.getElasticSearch().getIndex().getKeywordMaxLength();
+    int keywordMaxLength = StructuredPropertiesConfiguration.DEFAULT_KEYWORD_MAX_LENGTH;
+    if (structuredPropertiesConfiguration != null
+        && structuredPropertiesConfiguration.getKeywordMaxLength() > 0) {
+      keywordMaxLength = structuredPropertiesConfiguration.getKeywordMaxLength();
     }
     return new StructuredPropertiesValidator()
         .setDropMissingPropertyValuesWithWarning(

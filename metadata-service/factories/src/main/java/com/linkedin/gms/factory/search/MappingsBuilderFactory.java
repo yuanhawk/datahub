@@ -121,11 +121,11 @@ public class MappingsBuilderFactory {
   }
 
   private static int resolveKeywordMaxLength(@Nonnull ConfigurationProvider configProvider) {
-    if (configProvider.getElasticSearch() != null
-        && configProvider.getElasticSearch().getIndex() != null
-        && configProvider.getElasticSearch().getIndex().getKeywordMaxLength() > 0) {
-      return configProvider.getElasticSearch().getIndex().getKeywordMaxLength();
+    if (configProvider.getStructuredProperties() != null
+        && configProvider.getStructuredProperties().getKeywordMaxLength() > 0) {
+      return configProvider.getStructuredProperties().getKeywordMaxLength();
     }
-    return com.linkedin.metadata.config.search.IndexConfiguration.DEFAULT_KEYWORD_MAX_LENGTH;
+    return com.linkedin.metadata.config.StructuredPropertiesConfiguration
+        .DEFAULT_KEYWORD_MAX_LENGTH;
   }
 }

@@ -11,6 +11,12 @@ import lombok.NoArgsConstructor;
 @Builder(toBuilder = true)
 public class StructuredPropertiesConfiguration {
 
+  /**
+   * Lucene keyword term limit (Elasticsearch / OpenSearch default). Used for structured-property
+   * string value validation and {@code ignore_above} on structured-property keyword mappings.
+   */
+  public static final int DEFAULT_KEYWORD_MAX_LENGTH = 32766;
+
   /** Whether structured properties mappings are applied */
   private boolean enabled;
 
@@ -25,4 +31,11 @@ public class StructuredPropertiesConfiguration {
    * logging a warning per dropped value. The write fails if no valid assignments remain.
    */
   private boolean dropMissingPropertyValuesWithWarning;
+
+  /**
+   * Max UTF-8 bytes for string-backed structured property values ({@code string}, {@code
+   * rich_text}, {@code date}, {@code urn}) and matching {@code ignore_above} on their keyword
+   * mappings. Defaults to the Lucene keyword term limit.
+   */
+  @Builder.Default private int keywordMaxLength = DEFAULT_KEYWORD_MAX_LENGTH;
 }

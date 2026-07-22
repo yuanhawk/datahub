@@ -429,7 +429,7 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
               String.format(
                   "Property: %s, value is %d bytes which exceeds the maximum of %d UTF-8 bytes"
                       + " for structured property values indexed as Elasticsearch keywords"
-                      + " (elasticsearch.index.keywordMaxLength)",
+                      + " (structuredProperties.keywordMaxLength)",
                   propertyUrn, byteLength, maxLength)));
     }
     return Optional.empty();

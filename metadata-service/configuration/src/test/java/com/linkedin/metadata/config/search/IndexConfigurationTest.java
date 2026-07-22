@@ -83,15 +83,4 @@ public class IndexConfigurationTest {
     // Whitespace-only string is not considered empty by isEmpty()
     Assert.assertEquals(result, "   _");
   }
-
-  @Test
-  public void testKeywordMaxLength_Default() {
-    IndexConfiguration fromNoArgs = new IndexConfiguration();
-    Assert.assertEquals(
-        fromNoArgs.getKeywordMaxLength(), IndexConfiguration.DEFAULT_KEYWORD_MAX_LENGTH);
-
-    IndexConfiguration fromBuilder = IndexConfiguration.builder().build();
-    Assert.assertEquals(
-        fromBuilder.getKeywordMaxLength(), IndexConfiguration.DEFAULT_KEYWORD_MAX_LENGTH);
-  }
 }

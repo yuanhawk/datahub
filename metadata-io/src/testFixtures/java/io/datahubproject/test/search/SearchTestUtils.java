@@ -123,7 +123,6 @@ public class SearchTestUtils {
                   .maxArrayLength(1000)
                   .maxObjectKeys(1000)
                   .maxValueLength(4096)
-                  .keywordMaxLength(32766)
                   .enableMappingsReindex(true)
                   .enableSettingsReindex(true)
                   .maxReindexHours(0)
