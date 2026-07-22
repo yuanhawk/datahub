@@ -107,7 +107,9 @@ public class MultiEntityMappingsBuilder implements MappingsBuilder {
   private final EntityIndexConfiguration entityIndexConfiguration;
 
   /** Base mapping configuration loaded from external resource if specified. */
-  private final Map<String, Object> mappingBaseConfiguration;
+  @Nullable private final Map<String, Object> mappingBaseConfiguration;
+
+  private final int keywordMaxLength;
 
   /**
    * Constructs a new MultiEntityMappingsBuilder with the given entity index configuration.
@@ -123,8 +125,15 @@ public class MultiEntityMappingsBuilder implements MappingsBuilder {
    */
   public MultiEntityMappingsBuilder(@Nonnull EntityIndexConfiguration entityIndexConfiguration)
       throws IOException {
+    this(entityIndexConfiguration, ESUtils.KEYWORD_MAXLENGTH);
+  }
+
+  public MultiEntityMappingsBuilder(
+      @Nonnull EntityIndexConfiguration entityIndexConfiguration, int keywordMaxLength)
+      throws IOException {
 
     this.entityIndexConfiguration = entityIndexConfiguration;
+    this.keywordMaxLength = keywordMaxLength > 0 ? keywordMaxLength : ESUtils.KEYWORD_MAXLENGTH;
     String mappingConfig = entityIndexConfiguration.getV3().getMappingConfig();
     if (mappingConfig != null && !mappingConfig.trim().isEmpty()) {
       this.mappingBaseConfiguration =
@@ -287,7 +296,8 @@ public class MultiEntityMappingsBuilder implements MappingsBuilder {
                   switch (logicalType) {
                     case STRING:
                     case RICH_TEXT:
-                      mappingForField = FieldTypeMapper.getMappingsForKeywordWithIgnoreAbove();
+                      mappingForField =
+                          FieldTypeMapper.getMappingsForKeywordWithIgnoreAbove(keywordMaxLength);
                       break;
                     case DATE:
                       mappingForField.put(TYPE, ESUtils.DATE_FIELD_TYPE);
@@ -299,7 +309,8 @@ public class MultiEntityMappingsBuilder implements MappingsBuilder {
                       mappingForField.put(TYPE, ESUtils.DOUBLE_FIELD_TYPE);
                       break;
                     default:
-                      mappingForField = FieldTypeMapper.getMappingsForKeywordWithIgnoreAbove();
+                      mappingForField =
+                          FieldTypeMapper.getMappingsForKeywordWithIgnoreAbove(keywordMaxLength);
                       break;
                   }
 

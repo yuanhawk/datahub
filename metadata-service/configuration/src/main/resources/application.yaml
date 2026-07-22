@@ -815,6 +815,9 @@ elasticsearch:
     maxArrayLength: ${SEARCH_DOCUMENT_MAX_ARRAY_LENGTH:1000}
     maxObjectKeys: ${SEARCH_DOCUMENT_MAX_OBJECT_KEYS:1000}
     maxValueLength: ${SEARCH_DOCUMENT_MAX_VALUE_LENGTH:4096} # i.e. customProperty values
+    # Lucene keyword term limit (Elasticsearch/OpenSearch default). Used for ignore_above on keyword
+    # mappings and for rejecting oversized structured property string values.
+    keywordMaxLength: ${ELASTICSEARCH_INDEX_KEYWORD_MAX_LENGTH:32766}
     mainTokenizer: ${ELASTICSEARCH_MAIN_TOKENIZER:}
     enableMappingsReindex: ${ELASTICSEARCH_INDEX_BUILDER_MAPPINGS_REINDEX:false}
     enableSettingsReindex: ${ELASTICSEARCH_INDEX_BUILDER_SETTINGS_REINDEX:false}

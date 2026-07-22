@@ -140,13 +140,16 @@ public class ESUtils {
   // End of field types
 
   /**
-   * {@code ignore_above} for TEXT-derived keyword fields. Lucene rejects indexed terms longer than
-   * 32766 bytes; matching that limit skips oversized values instead of failing the document. See
+   * {@code ignore_above} for TEXT-derived keyword fields and the structured-property string value
+   * limit. Lucene rejects indexed terms longer than 32766 bytes; matching that limit skips
+   * oversized values instead of failing the document. Override via {@code
+   * elasticsearch.index.keywordMaxLength} / {@code ELASTICSEARCH_INDEX_KEYWORD_MAX_LENGTH}. See
    * https://www.elastic.co/guide/en/elasticsearch/reference/current/ignore-above.html and
    * https://docs.opensearch.org/latest/field-types/supported-field-types/string/ Tokenized text
    * sub-fields are unaffected.
    */
-  public static final int KEYWORD_MAXLENGTH = 32766;
+  public static final int KEYWORD_MAXLENGTH =
+      com.linkedin.metadata.config.search.IndexConfiguration.DEFAULT_KEYWORD_MAX_LENGTH;
 
   public static final Set<SearchableAnnotation.FieldType> FIELD_TYPES_STORED_AS_KEYWORD =
       Set.of(

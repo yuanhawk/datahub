@@ -85,6 +85,9 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
    */
   private boolean dropMissingPropertyValuesWithWarning = false;
 
+  /** Max UTF-8 bytes for string-backed SP values; defaults to Lucene keyword term limit. */
+  private int keywordMaxLength = ESUtils.KEYWORD_MAXLENGTH;
+
   @Override
   protected Stream<AspectValidationException> validateProposedAspects(
       @Nonnull OperationFingerprint operationContext,
@@ -96,7 +99,8 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
             .filter(i -> CHANGE_TYPES.contains(i.getChangeType()))
             .collect(Collectors.toList()),
         retrieverContext.getAspectRetriever(),
-        dropMissingPropertyValuesWithWarning);
+        dropMissingPropertyValuesWithWarning,
+        keywordMaxLength);
   }
 
   @Override
@@ -119,7 +123,8 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
       @Nonnull OperationFingerprint operationContext,
       @Nonnull Collection<BatchItem> mcpItems,
       @Nonnull AspectRetriever aspectRetriever) {
-    return validateProposedUpserts(operationContext, mcpItems, aspectRetriever, false);
+    return validateProposedUpserts(
+        operationContext, mcpItems, aspectRetriever, false, ESUtils.KEYWORD_MAXLENGTH);
   }
 
   public static Stream<AspectValidationException> validateProposedUpserts(
@@ -127,6 +132,20 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
       @Nonnull Collection<BatchItem> mcpItems,
       @Nonnull AspectRetriever aspectRetriever,
       boolean dropMissingPropertyValuesWithWarning) {
+    return validateProposedUpserts(
+        operationContext,
+        mcpItems,
+        aspectRetriever,
+        dropMissingPropertyValuesWithWarning,
+        ESUtils.KEYWORD_MAXLENGTH);
+  }
+
+  public static Stream<AspectValidationException> validateProposedUpserts(
+      @Nonnull OperationFingerprint operationContext,
+      @Nonnull Collection<BatchItem> mcpItems,
+      @Nonnull AspectRetriever aspectRetriever,
+      boolean dropMissingPropertyValuesWithWarning,
+      int keywordMaxLength) {
 
     ValidationExceptionCollection exceptions = ValidationExceptionCollection.newCollection();
     Map<Urn, Map<String, Aspect>> allStructuredPropertiesAspects =
@@ -228,7 +247,8 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
               .ifPresent(exceptions::addException);
           validateAllowedValues(i, propertyUrn, structuredPropertyDefinition, value)
               .ifPresent(exceptions::addException);
-          validateKeywordByteLength(i, propertyUrn, structuredPropertyDefinition, value)
+          validateKeywordByteLength(
+                  i, propertyUrn, structuredPropertyDefinition, value, keywordMaxLength)
               .ifPresent(exceptions::addException);
         }
 
@@ -386,28 +406,31 @@ public class StructuredPropertiesValidator extends AspectPayloadValidator {
   }
 
   /**
-   * Rejects string-backed structured property values whose UTF-8 encoding exceeds Lucene's keyword
-   * term limit ({@link ESUtils#KEYWORD_MAXLENGTH}). Oversized values otherwise fail Elasticsearch /
-   * OpenSearch indexing with {@code max_bytes_length_exceeded_exception}.
+   * Rejects string-backed structured property values whose UTF-8 encoding exceeds the configured
+   * keyword max length (default {@link ESUtils#KEYWORD_MAXLENGTH}). Oversized values otherwise fail
+   * Elasticsearch / OpenSearch indexing with {@code max_bytes_length_exceeded_exception}.
    */
   private static Optional<AspectValidationException> validateKeywordByteLength(
       BatchItem item,
       Urn propertyUrn,
       StructuredPropertyDefinition definition,
-      PrimitivePropertyValue value) {
+      PrimitivePropertyValue value,
+      int keywordMaxLength) {
     LogicalValueType typeDefinition = getLogicalValueType(definition.getValueType());
     if (!VALID_VALUE_STORED_AS_STRING.contains(typeDefinition) || value.getString() == null) {
       return Optional.empty();
     }
+    int maxLength = keywordMaxLength > 0 ? keywordMaxLength : ESUtils.KEYWORD_MAXLENGTH;
     int byteLength = value.getString().getBytes(StandardCharsets.UTF_8).length;
-    if (byteLength > ESUtils.KEYWORD_MAXLENGTH) {
+    if (byteLength > maxLength) {
       return Optional.of(
           AspectValidationException.forItem(
               item,
               String.format(
                   "Property: %s, value is %d bytes which exceeds the maximum of %d UTF-8 bytes"
-                      + " for structured property values indexed as Elasticsearch keywords",
-                  propertyUrn, byteLength, ESUtils.KEYWORD_MAXLENGTH)));
+                      + " for structured property values indexed as Elasticsearch keywords"
+                      + " (elasticsearch.index.keywordMaxLength)",
+                  propertyUrn, byteLength, maxLength)));
     }
     return Optional.empty();
   }

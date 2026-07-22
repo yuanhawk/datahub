@@ -70,12 +70,21 @@ public class V2MappingsBuilder implements MappingsBuilder {
           WORD_GRAMS_LENGTH_4);
 
   private final EntityIndexConfiguration entityIndexConfiguration;
+  private final int keywordMaxLength;
 
   public V2MappingsBuilder(
       @Nonnull final EntityIndexConfiguration entityIndexConfiguration,
       @Nonnull final Map<String, String> partialNgramConfig) {
+    this(entityIndexConfiguration, partialNgramConfig, ESUtils.KEYWORD_MAXLENGTH);
+  }
+
+  public V2MappingsBuilder(
+      @Nonnull final EntityIndexConfiguration entityIndexConfiguration,
+      @Nonnull final Map<String, String> partialNgramConfig,
+      int keywordMaxLength) {
     this.entityIndexConfiguration = entityIndexConfiguration;
     this.partialNgramConfig = partialNgramConfig;
+    this.keywordMaxLength = keywordMaxLength > 0 ? keywordMaxLength : ESUtils.KEYWORD_MAXLENGTH;
   }
 
   @Override
@@ -384,23 +393,28 @@ public class V2MappingsBuilder implements MappingsBuilder {
     return mappingForField;
   }
 
-  /**
-   * Keyword mapping for structured property STRING values. {@code ignore_above} matches Lucene's
-   * term limit so pre-existing oversized values skip inverted-index terms instead of failing
-   * document indexing; write-time validation in {@code StructuredPropertiesValidator} rejects new
-   * oversized values.
-   */
-  private static Map<String, Object> getMappingsForKeywordWithIgnoreAbove() {
+  private static Map<String, Object> getMappingsForKeywordWithIgnoreAbove(int keywordMaxLength) {
     Map<String, Object> mappingForField = getMappingsForKeyword();
-    mappingForField.put("ignore_above", ESUtils.KEYWORD_MAXLENGTH);
+    mappingForField.put(
+        "ignore_above", keywordMaxLength > 0 ? keywordMaxLength : ESUtils.KEYWORD_MAXLENGTH);
     return mappingForField;
+  }
+
+  /**
+   * Keyword mapping for structured property STRING values. {@code ignore_above} matches the
+   * configured keyword max length so pre-existing oversized values skip inverted-index terms
+   * instead of failing document indexing; write-time validation in {@code
+   * StructuredPropertiesValidator} rejects new oversized values.
+   */
+  private Map<String, Object> getMappingsForKeywordWithIgnoreAbove() {
+    return getMappingsForKeywordWithIgnoreAbove(keywordMaxLength);
   }
 
   private Map<String, Object> getMappingsForSearchText(FieldType fieldType) {
     Map<String, Object> mappingForField = new HashMap<>();
     mappingForField.put(TYPE, ESUtils.KEYWORD_FIELD_TYPE);
     mappingForField.put(NORMALIZER, KEYWORD_NORMALIZER);
-    mappingForField.put("ignore_above", ESUtils.KEYWORD_MAXLENGTH);
+    mappingForField.put("ignore_above", keywordMaxLength);
     Map<String, Object> subFields = new HashMap<>();
     if (fieldType == FieldType.TEXT_PARTIAL || fieldType == FieldType.WORD_GRAM) {
       subFields.put(

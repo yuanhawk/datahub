@@ -44,8 +44,10 @@ public class MappingsBuilderFactory {
       ConfigurationProvider configProvider,
       @Qualifier("searchClientShim") SearchClientShim<?> searchClient) {
     EntityIndexConfiguration entityIndexConfig = configProvider.getElasticSearch().getEntityIndex();
+    int keywordMaxLength = resolveKeywordMaxLength(configProvider);
     log.info("Creating LegacyMappingsBuilder bean (engineType={})", searchClient.getEngineType());
-    return new V2MappingsBuilder(entityIndexConfig, searchClient.partialNgramConfig());
+    return new V2MappingsBuilder(
+        entityIndexConfig, searchClient.partialNgramConfig(), keywordMaxLength);
   }
 
   @Bean("multiEntityMappingsBuilder")
@@ -53,9 +55,10 @@ public class MappingsBuilderFactory {
   @Nonnull
   protected MappingsBuilder createMultiEntityMappingsBuilder(ConfigurationProvider configProvider) {
     EntityIndexConfiguration entityIndexConfig = configProvider.getElasticSearch().getEntityIndex();
+    int keywordMaxLength = resolveKeywordMaxLength(configProvider);
     log.info("Creating MultiEntityMappingsBuilder bean");
     try {
-      return new MultiEntityMappingsBuilder(entityIndexConfig);
+      return new MultiEntityMappingsBuilder(entityIndexConfig, keywordMaxLength);
     } catch (IOException e) {
       log.error("Failed to initialize MultiEntityMappingsBuilder", e);
       throw new RuntimeException("Failed to initialize MultiEntityMappingsBuilder", e);
@@ -115,5 +118,14 @@ public class MappingsBuilderFactory {
     }
 
     return new DelegatingMappingsBuilder(builders);
+  }
+
+  private static int resolveKeywordMaxLength(@Nonnull ConfigurationProvider configProvider) {
+    if (configProvider.getElasticSearch() != null
+        && configProvider.getElasticSearch().getIndex() != null
+        && configProvider.getElasticSearch().getIndex().getKeywordMaxLength() > 0) {
+      return configProvider.getElasticSearch().getIndex().getKeywordMaxLength();
+    }
+    return com.linkedin.metadata.config.search.IndexConfiguration.DEFAULT_KEYWORD_MAX_LENGTH;
   }
 }
